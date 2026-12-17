@@ -155,5 +155,5 @@
     : "Something went wrong on this page (" + e.message + "). Please try again; if it keeps happening, contact the Dean’s office.";
 
   window.REQ = { CFG, LIVE, $, academicYears, fillSelect, readMe, saveMe, setupRemember, clean, ugx, emailOk, post, send,
-                 pdfReady, uploadPdf, savePdf, fileName, showStatus, friendly };
+                 pdfReady, uploadPdf, savePdf, fileName, showStatus, friendly, toBase64, loadScripts };
 })();

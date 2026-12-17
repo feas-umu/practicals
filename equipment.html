@@ -32,9 +32,11 @@
       <div class="inner">
         <nav class="tabs" aria-label="Practicals">
           <a href="index.html">Register a practical</a>
+          <a href="log.html">Log a completed practical</a>
           <a href="mine.html">My practicals</a>
+          <a href="registers.html">Registers &amp; weekly report</a>
           <a href="equipment.html" aria-current="page">Equipment</a>
-          <a href="verify.html" >Verify a requisition</a>
+          <a href="verify.html">Verify</a>
         </nav>
         <div class="hero">
           <h1>Workshop and laboratory equipment</h1>
@@ -49,7 +51,7 @@
     <div class="primary">
       <form class="eq-filters" id="filters" role="search">
         <label class="eq-search">Search
-          <input type="search" id="q" maxlength="60" placeholder="e.g. theodolite, welding, multimeter, or a course code like BCE 2104" autocomplete="off">
+          <input type="search" id="q" maxlength="60" placeholder="e.g. theodolite, welding, multimeter, Atterberg" autocomplete="off">
         </label>
         <label>Campus
           <select id="fCampus"><option value="">Both campuses</option><option value="UMU">UMU Fort Portal Campus</option><option value="UTC">UTC Kichwamba (MOU)</option></select>
@@ -69,7 +71,7 @@
       </form>
       <div class="eq-bar"><p id="count" class="eq-count" role="status">Loading the equipment list…</p><button type="button" class="linkish" id="reset" hidden>Clear filters</button></div>
       <div id="results"></div>
-      <p class="muted small eq-foot">Course units come from the faculty curricula (Diplomas in Civil, Water, Mechanical and Electrical Engineering; BSc Civil, Electrical and Mechanical Engineering) and are matched to equipment by practical area; confirm before planning a practical. Kichwamba equipment is used under the MOU with UTC Kichwamba, so arrange access with the college in advance. To correct an entry, email the Dean’s office. <span id="updated"></span></p>
+      <p class="muted small eq-foot">Course units are suggestions matched from each item’s name; confirm before planning a practical. Kichwamba equipment is used under the MOU with UTC Kichwamba, so arrange access with the college in advance. To correct an entry, email the Dean’s office. <span id="updated"></span></p>
     </div>
   </main>
 

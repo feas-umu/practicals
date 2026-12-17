@@ -1,7 +1,9 @@
 /* My practicals: each registered course unit with its sessions and requisitions. */
 (function () {
   "use strict";
-  const { CFG, LIVE, $, readMe, saveMe, ugx, emailOk, post, pdfReady, uploadPdf, savePdf, fileName, showStatus, friendly } = window.REQ;
+  const { CFG, LIVE, $, readMe, saveMe, ugx, emailOk, post, send, pdfReady, uploadPdf, savePdf, fileName, showStatus, friendly, toBase64, loadScripts } = window.REQ;
+  const DONE = ["Submitted", "Confirmed", "Queried"];
+  const LOGBADGE = { Submitted: "wait", Confirmed: "ok", Queried: "back", Withdrawn: "off", Void: "off" };
   const form = $("#mineForm"), status = $("#status"), list = $("#list"), input = $("#email");
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const day = iso => iso ? new Date(iso.length === 10 ? iso + "T12:00:00" : iso).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) : "";
@@ -48,22 +50,84 @@
       const active = p.requisitions.some(x => x.status === "Approved" || x.status === "Awaiting HOD approval");
       return '<article class="prac" data-ref="' + esc(p.ref) + '"><div class="prac-head">' +
         "<h3>" + esc(p.courseCode) + " – " + esc(p.courseTitle) + "</h3>" +
-        '<p class="meta">' + esc(p.academicYear) + ", " + esc(p.semester) + " · " + esc(p.department) + " · " + esc(p.ref) + "</p>" +
-        "<details><summary>" + p.sessions.length + " practical session" + (p.sessions.length === 1 ? "" : "s") + "</summary><ol>" +
-          p.sessions.map(s => "<li>Week " + esc(s.week) + ": " + esc(s.title) + ' <span class="muted">· ' + day(s.date) + ", " + esc(s.location) + "</span>" +
-            (s.equipment ? '<br><span class="muted small">Equipment: ' + esc(s.equipment) + "</span>" : "") + "</li>").join("") +
+        '<p class="meta">' + esc(p.academicYear) + ", " + esc(p.semester) + " · " + esc(p.department) + " · " + esc(p.ref) +
+          ((p.classes || []).length ? " · <strong>" + esc(p.classes.join(", ")) + "</strong>" : ' · <span class="warn-text">class not recorded: edit the practical</span>') + "</p>" +
+        "<details open><summary>" + p.sessions.length + " practical session" + (p.sessions.length === 1 ? "" : "s") + " · " +
+          p.sessions.filter((s, k) => (p.logs || []).some(x => x.session === k + 1 && DONE.includes(x.status))).length + " completed</summary><ol class=\"sess-list\">" +
+          p.sessions.map((s, k) => {
+            const done = (p.logs || []).filter(x => x.session === k + 1 && DONE.includes(x.status)).pop();
+            return "<li>Week " + esc(s.week) + ": " + esc(s.title) + ' <span class="muted">· ' + day(s.date) + ", " + esc(s.location) + "</span> " +
+              (done ? '<span class="badge ' + LOGBADGE[done.status] + '">Completed ' + day(done.dateHeld) + " · " + esc(done.status === "Submitted" ? "awaiting HOD" : done.status) + "</span>"
+                    : '<a class="log-link" href="log.html?practical=' + encodeURIComponent(p.ref) + "&session=" + (k + 1) + '">Log as completed</a>') +
+              (s.equipment ? '<br><span class="muted small">Equipment: ' + esc(s.equipment) + "</span>" : "") + "</li>";
+          }).join("") +
         "</ol></details></div>" +
         '<div class="actions">' +
-          '<a class="button primary-act" href="requisition.html?practical=' + encodeURIComponent(p.ref) + '">Make a requisition</a>' +
+          '<a class="button primary-act" href="log.html?practical=' + encodeURIComponent(p.ref) + '">Log a completed practical</a>' +
+          '<a class="button secondary-link" href="requisition.html?practical=' + encodeURIComponent(p.ref) + '">Make a requisition</a>' +
           '<a class="button secondary-link" href="index.html?edit=' + encodeURIComponent(p.ref) + '">Edit practical</a>' +
           '<a class="button secondary-link" href="index.html?copy=' + encodeURIComponent(p.ref) + '">Copy to another semester</a>' +
           (active ? "" : '<button type="button" class="secondary danger" data-act="withdraw">Remove</button>') +
         '</div><p class="status" hidden></p>' +
+        ((p.logs || []).length ? '<div class="logs"><h4>Completed practical records</h4>' + p.logs.slice().reverse().map(logHtml).join("") + "</div>" : "") +
         '<div class="reqs">' + (p.requisitions.length ? p.requisitions.slice().reverse().map(reqHtml).join("") : '<p class="none">No requisitions. Make one only if this practical needs materials, equipment or services.</p>') + "</div>" +
         "</article>";
     }).join("");
     list.querySelectorAll(".rq [data-act]").forEach(b => b.addEventListener("click", () => getPdf(b)));
     list.querySelectorAll('[data-act="withdraw"]').forEach(b => b.addEventListener("click", () => withdraw(b)));
+    list.querySelectorAll('[data-act="record"]').forEach(b => b.addEventListener("click", () => record(b)));
+    list.querySelectorAll('[data-act="unlog"]').forEach(b => b.addEventListener("click", () => unlog(b)));
+  }
+
+  function logHtml(x) {
+    const st = x.status, canWithdraw = st === "Submitted" || st === "Queried";
+    return '<div class="rq lg" data-ref="' + esc(x.ref) + '"><div class="rq-top"><div><strong>' + esc(x.ref) + "</strong>" +
+      '<p class="meta">' + (x.session ? "Session " + x.session : "Extra session") + " · held " + day(x.dateHeld) + " · " + esc(x.present) + " present</p>" +
+      '<span class="badge ' + (LOGBADGE[st] || "off") + '">' + esc(st === "Submitted" ? "Awaiting HOD confirmation" : st) + "</span></div></div>" +
+      (x.flags ? '<p class="flags">⚑ ' + esc(x.flags.replace(/\n/g, " · ")) + "</p>" : "") +
+      (x.comment ? '<p class="comment' + (st === "Confirmed" ? " ok" : "") + '"><strong>Head of Department:</strong> ' + esc(x.comment) + "</p>" : "") +
+      '<div class="actions">' + (DONE.includes(st) ? '<button type="button" class="secondary" data-act="record">Download the practical record</button>' : "") +
+      (canWithdraw ? '<button type="button" class="secondary danger" data-act="unlog">Withdraw</button>' : "") +
+      '</div><div class="unlog-box" hidden><label>Why are you withdrawing it? <span class="hint">Kept in the register with the record</span><input maxlength="300" class="reason"></label>' +
+      '<button type="button" class="secondary danger" data-act="unlog-go">Withdraw this record</button></div><p class="status" hidden></p></div>';
+  }
+
+  async function record(b) {
+    const row = b.closest(".lg"), st = row.querySelector(".status"), ref = row.dataset.ref;
+    b.disabled = true; showStatus(st, "Fetching the record…");
+    try {
+      const r = await post({ action: "loadLog", email, ref }, st);
+      let bytes;
+      if (r.pdf) bytes = Uint8Array.from(atob(r.pdf), c => c.charCodeAt(0));
+      else {
+        showStatus(st, "Rebuilding the record from the evidence…");
+        await loadScripts(["assets/vendor/pdf-lib.min.js", "assets/vendor/fontkit.umd.min.js", "assets/vendor/qrcode.js", "assets/js/evidence.js", "assets/js/log-pdf.js"]);
+        const dec = s => Uint8Array.from(atob(s), c => c.charCodeAt(0)), files = r.files.filter(f => f.data);
+        const att = files.find(f => f.kind === "attendance");
+        const photos = files.filter(f => f.kind !== "attendance").map(f => { const spec = r.record.files.find(x => x.kind === f.kind && x.n === f.n) || {};
+          return { bytes: dec(f.data), sha: spec.sha, label: (f.kind === "work" ? "Work done " : "Students ") + f.n + (spec.taken ? " · photo taken " + window.EVID.nice(spec.taken) : " · no camera date") }; });
+        bytes = await window.LOG_PDF.record(r.record, { attendance: att ? dec(att.data) : null, photos });
+        if (r.upload) send({ action: "logFile", ticket: r.upload.ticket, data: toBase64(bytes) }).catch(() => {});
+      }
+      const a = document.createElement("a"); a.href = savePdf(bytes); a.download = "Practical record " + ref.replace(/\//g, "-") + ".pdf";
+      document.body.appendChild(a); a.click(); a.remove();
+      showStatus(st, "Downloaded.");
+    } catch (err) { showStatus(st, friendly(err), "error"); }
+    finally { b.disabled = false; }
+  }
+
+  function unlog(b) {
+    const row = b.closest(".lg"), box = row.querySelector(".unlog-box"), st = row.querySelector(".status");
+    box.hidden = false; box.querySelector("input").focus();
+    const go = box.querySelector('[data-act="unlog-go"]');
+    go.onclick = async () => {
+      const reason = box.querySelector("input").value.trim();
+      if (reason.length < 5) { showStatus(st, "Say why you are withdrawing it.", "error"); return; }
+      go.disabled = true;
+      try { await post({ action: "withdrawLog", email, ref: row.dataset.ref, reason }, st); showStatus(st, "Withdrawn. You can log the session again."); box.hidden = true; b.remove();
+            row.querySelector(".badge").className = "badge off"; row.querySelector(".badge").textContent = "Withdrawn"; }
+      catch (err) { showStatus(st, friendly(err), "error"); go.disabled = false; }
+    };
   }
 
   async function getPdf(b) {

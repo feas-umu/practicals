@@ -23,7 +23,8 @@
       showStatus(status, "");
       if (!r.ok) { showStatus(status, r.error || "Could not check right now.", "error"); return; }
       out.hidden = false;
-      if (!r.found) { out.innerHTML = verdict("bad", "✕", "Not found", "No requisition has this code. Check the code, or treat the document as not genuine."); return; }
+      if (!r.found) { out.innerHTML = verdict("bad", "✕", "Not found", "No requisition or practical record has this code. Check the code, or treat the document as not genuine."); return; }
+      if (r.type === "log") { out.innerHTML = logVerdict(r); return; }
       const old = r.printedRevision && r.printedRevision !== r.revision;
       const kind = r.status === "Approved" && !old ? "ok" : r.status === "Awaiting HOD approval" ? "wait" : "bad";
       const head = old ? "Out-of-date printout" : r.status === "Approved" ? "Approved" : r.status === "Awaiting HOD approval" ? "Not yet approved" : r.status;
@@ -38,6 +39,21 @@
           ["Materials (Section C)", "UGX " + ugx(r.materialsTotal)], ["External site fees", "UGX " + ugx(r.siteCost)], ["Total requested", "UGX " + ugx(r.grandTotal)]]
           .map(x => "<dt>" + esc(x[0]) + "</dt><dd>" + esc(x[1]) + "</dd>").join("") + "</dl>";
     } catch (e) { showStatus(status, "Could not reach the register. Check your connection and try again.", "error"); }
+  }
+  function logVerdict(r) {
+    const k = r.status === "Confirmed" ? "ok" : r.status === "Submitted" || r.status === "Queried" ? "wait" : "bad";
+    const head = r.status === "Confirmed" ? "Practical record: confirmed" : r.status === "Submitted" ? "Practical record: awaiting confirmation"
+               : r.status === "Queried" ? "Practical record: queried by the HOD" : "Practical record: " + r.status.toLowerCase() + ", not valid";
+    const text = r.status === "Confirmed" ? "Confirmed by " + esc(r.decidedBy) + (r.decisionDate ? " on " + when(r.decisionDate) : "") + ". Check that the details and the record hash match the paper."
+      : r.status === "Submitted" ? "Recorded by the lecturer; the Head of Department has not confirmed it yet."
+      : r.status === "Queried" ? "The Head of Department has asked a question about this record." : "This record was " + esc(r.status.toLowerCase()) + " and must not be relied on.";
+    return verdict(k, k === "ok" ? "✓" : k === "wait" ? "…" : "✕", head, text) +
+      '<dl class="facts">' + [["Record", r.ref], ["Practical", r.practicalRef], ["Lecturer", r.name], ["Department", r.department], ["Class", r.classes],
+        ["Course", r.courseCode + " – " + r.courseTitle], ["Term", r.academicYear + ", " + r.semester], ["Session", (r.session === "Extra" ? "Extra session" : "Session " + r.session) + ": " + r.activity],
+        ["Held", r.dateHeld + ", " + r.start + "–" + r.end + " · " + r.venue], ["Location (GPS)", r.gps], ["Students", r.present + (r.registered !== "" ? " present of " + r.registered : " present")],
+        ["Evidence", "Attendance list (" + r.pages + " page(s)), " + r.work + " work photos, " + r.students + " student photos"],
+        ["Flags", r.flags ? r.flags.replace(/\n/g, "; ") : "None"], ["Record hash", r.hash]]
+        .map(x => "<dt>" + esc(x[0]) + "</dt><dd" + (x[0] === "Record hash" ? ' class="hash"' : "") + ">" + esc(x[1]) + "</dd>").join("") + "</dl>";
   }
   const verdict = (k, m, h, t) => '<div class="verdict ' + k + '"><span class="mark" aria-hidden="true">' + m + "</span><div><h2>" + esc(h) + "</h2><p>" + t + "</p></div></div>";
 

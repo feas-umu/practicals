@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registers and weekly report · FEAS, Uganda Martyrs University</title>
+  <meta name="description" content="Practical sessions planned and completed, by class and course unit, and the weekly report.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#13294b">
+  <link rel="icon" href="assets/img/favicon.png">
+  <link rel="preload" href="assets/fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="brandbar">
+      <div class="inner bar">
+        <a class="brand" href="index.html">
+          <img src="assets/img/crest.png" alt="Uganda Martyrs University crest" width="52" height="53">
+          <span class="brand-text"><strong>Uganda Martyrs University</strong><span>Faculty of Engineering and Applied Sciences<span class="campus">, Fort Portal Campus</span></span></span>
+        </a>
+        <div class="bar-end">
+          <a class="reveal contact" href="#" data-k="mailto" data-v="Z3UuY2EudW11QHNhZWZuYWVk"><svg class="ico" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.8 2.2v.4L10 8.7l7.2-5.1v-.4L10 7.9z" fill="currentColor"/></svg><span>Email the Dean</span></a>
+          <span class="who">Staff · Practicals</span>
+        </div>
+      </div>
+    </div>
+    <div class="goldrule" aria-hidden="true"></div>
+    <div class="band">
+      <div class="inner">
+        <nav class="tabs" aria-label="Practicals">
+          <a href="index.html">Register a practical</a>
+          <a href="log.html">Log a completed practical</a>
+          <a href="mine.html" >My practicals</a>
+          <a href="registers.html" aria-current="page">Registers &amp; weekly report</a>
+          <a href="equipment.html">Equipment</a>
+          <a href="verify.html">Verify</a>
+        </nav>
+        <div class="hero">
+          <h1>Registers &amp; weekly report</h1>
+          <p>Practical sessions planned and completed, by class and course unit, and the weekly report of completed practicals. Each Monday the report for the week before is also emailed to the Dean and the Heads of Department.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout wide">
+    <div class="primary">
+      <div id="previewBanner" class="banner" hidden>
+        <strong>Set-up not finished.</strong> This site is not yet connected to the Faculty register.
+      </div>
+      <form id="findForm" novalidate>
+        <label for="email">Your university email <span class="hint">For Faculty staff. The first time on a device we email you a code.</span></label>
+        <div class="row">
+          <input id="email" name="email" type="email" required maxlength="120" autocomplete="email" placeholder="name@umu.ac.ug">
+          <button type="submit" id="findBtn">Open the registers</button>
+        </div>
+        <p id="findStatus" class="status" role="status" hidden></p>
+      </form>
+
+      <section id="regs" hidden>
+        <div class="seg" role="tablist">
+          <button type="button" role="tab" id="tabClass" aria-selected="true">By class and course unit</button>
+          <button type="button" role="tab" id="tabWeek" aria-selected="false">Weekly report</button>
+        </div>
+
+        <div id="classView">
+          <div class="filters">
+            <label>Academic year<select id="ay"></select></label>
+            <label>Semester<select id="sem"><option value="">Both semesters</option></select></label>
+            <label>Department<select id="dept"><option value="">All departments</option></select></label>
+            <label>Class<select id="cls"><option value="">All classes</option></select></label>
+            <button type="button" class="secondary" id="xlsClass">Download to Excel</button>
+          </div>
+          <div id="classStats" class="stats"></div>
+          <div id="classList"></div>
+        </div>
+
+        <div id="weekView" hidden>
+          <div class="filters">
+            <button type="button" class="secondary" id="prevWeek">‹ Previous week</button>
+            <label>Week containing<input type="date" id="weekDay"></label>
+            <button type="button" class="secondary" id="nextWeek">Next week ›</button>
+            <label>Department<select id="wdept"><option value="">All departments</option></select></label>
+            <button type="button" class="secondary" id="xlsWeek">Download to Excel</button>
+          </div>
+          <h2 id="weekTitle"></h2>
+          <div id="weekStats" class="stats"></div>
+          <div id="weekList"></div>
+        </div>
+        <p id="regStatus" class="status" role="status" hidden></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <div class="inner">
+      <span>Faculty of Engineering and Applied Sciences, Uganda Martyrs University, P. O. Box 44, Fort Portal</span>
+      <span class="foot-contact"><a class="reveal" href="#" data-k="mailto" data-v="Z3UuY2EudW11QHNhZWZuYWVk"><svg class="ico" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.8 2.2v.4L10 8.7l7.2-5.1v-.4L10 7.9z" fill="currentColor"/></svg><span>Email the Dean’s office</span></a><a class="reveal" href="#" data-k="tel" data-v="MDc5OTAwOTc3NjUyKw=="><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.6 1.5l2.6 3.6c.3.5.3 1.1-.1 1.5L6.6 8c1.2 2.4 3 4.2 5.4 5.4l1.4-1.5c.4-.4 1-.5 1.5-.1l3.6 2.6c.5.4.6 1 .3 1.5l-1.3 2.2c-.4.6-1.1.9-1.8.8C8.4 18 2 11.6 1.1 4.3 1 3.6 1.3 2.9 1.9 2.5L4.1 1.2c.5-.3 1.1-.2 1.5.3z" fill="currentColor"/></svg><span>Call the Dean’s office</span></a></span>
+    </div>
+  </footer>
+
+    <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/js/registers.js"></script>
+</body>
+</html>

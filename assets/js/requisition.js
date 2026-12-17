@@ -52,7 +52,7 @@
       showStatus(loadStatus, "");
       form.hidden = false;
       window.EQUIP.panel($("#equipPanel"), {     // what the workshops already have, before anything is requisitioned
-        context: () => ({ department: practical.department, courseCode: practical.courseCode, courseTitle: practical.courseTitle, sessions: practical.sessions.map(s => s.title) }),
+        context: () => ({ department: practical.department, courseTitle: practical.courseTitle, sessions: practical.sessions.map(s => s.title) }),
         sessions: () => null, onAdd: null, heading: "Already in the workshops",
         intro: "Equipment the faculty and UTC Kichwamba already hold that suits this practical. Requisition only what is missing." });
     } catch (e) { showStatus(loadStatus, friendly(e), "error"); }

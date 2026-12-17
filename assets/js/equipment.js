@@ -1,14 +1,12 @@
 /* Equipment page: browse and search the FEAS equipment inventory (data/equipment.json). */
 (function () {
   "use strict";
-  const { load, search, condBadge, esc, codeKey, courseName } = window.EQUIP;
+  const { load, search, condBadge, esc } = window.EQUIP;
   const $ = s => document.querySelector(s);
   const q = $("#q"), fCampus = $("#fCampus"), fDept = $("#fDept"), fWk = $("#fWk"), fCourse = $("#fCourse"), fCat = $("#fCat");
   const results = $("#results"), count = $("#count"), reset = $("#reset");
   const CAMPUS = { UMU: "UMU Fort Portal Campus", UTC: "UTC Kichwamba" };
   let D = null, open = {};
-  const courseNote = document.createElement("p"); courseNote.className = "eq-course-note"; courseNote.hidden = true;
-  $("#count").closest(".eq-bar").insertAdjacentElement("afterend", courseNote);
 
   $("#filters").addEventListener("submit", e => e.preventDefault());
   const opts = (sel, list) => { sel.insertAdjacentHTML("beforeend", list.map(x => '<option value="' + esc(x.v) + '">' + esc(x.t) + "</option>").join("")); };
@@ -33,19 +31,10 @@
   }
 
   function draw() {
-    let term = q.value.trim();
-    const typed = term && D.courses.find(c => codeKey(c.code) === codeKey(term));      // a course code typed in the search box
-    const course = D.courseById[fCourse.value] || typed || null;
-    if (typed) term = "";
+    const term = q.value.trim();
     let rows = term ? search(D, term, fCampus.value) : D.items.filter(i => !fCampus.value || i.c === fCampus.value);
-    const rank = {};
-    if (course) course.e.forEach((k, r) => { rank[k] = r; });
     rows = rows.filter(i => (!fDept.value || i.dept === fDept.value) && (!fWk.value || i.w === fWk.value) &&
-                            (!course || rank[D.items.indexOf(i)] != null) && (fCat.value === "" || String(i.k) === fCat.value));
-    if (course) rows.sort((a, b) => rank[D.items.indexOf(a)] - rank[D.items.indexOf(b)]);
-    courseNote.hidden = !course;
-    if (course) courseNote.innerHTML = "<strong>" + esc(courseName(course)) + "</strong> · " + esc(course.p.join(", ")) + " · Year " + course.y + ", Semester " + course.s +
-      (course.np ? " · no practical work in the curriculum" : course.e.length ? " · best matches first" : " · no equipment linked yet");
+                            (!fCourse.value || i.u.indexOf(fCourse.value) >= 0) && (fCat.value === "" || String(i.k) === fCat.value));
     const any = Object.values(KEYS).some(x => x.value);
     reset.hidden = !any;
     toUrl();
@@ -60,7 +49,7 @@
     const total = rows.reduce((a, i) => a + (Number(i.q) || 0), 0);
     count.textContent = rows.length ? rows.length.toLocaleString() + " item" + (rows.length === 1 ? "" : "s") + " (" + total.toLocaleString() + (total === 1 ? " piece" : " pieces") + ") in " + groups.length + " workshop" + (groups.length === 1 ? "" : "s") + " and lab" + (groups.length === 1 ? "" : "s")
                                     : "Nothing matches. Try fewer words or clear the filters.";
-    const single = groups.length <= 3 || !!term || !!course;
+    const single = groups.length <= 3 || !!term || !!fCourse.value;
     let lastC = "", lastD = "";
     results.innerHTML = groups.map(g => {
       let h = "";
@@ -72,8 +61,7 @@
         g.items.map(i => '<div class="eq-tr" role="row"><span class="eq-td-name" role="cell"><strong>' + esc(i.n) + "</strong>" + condBadge(i.s) +
           '<span class="eq-sub">' + esc(D.categories[i.k]) + (i.m ? " · " + esc(i.m) : "") + (i.r ? " · " + esc(i.r) : "") + "</span></span>" +
           '<span class="eq-td-q" role="cell">' + (i.q != null ? esc(i.q) : "–") + "</span>" +
-          '<span class="eq-td-u" role="cell">' + (i.u.length ? i.u.slice(0, 4).map(k => { const c = D.courses[k]; return '<button type="button" class="eq-chip" data-u="' + esc(c.id) + '" title="' + esc(c.t + " (" + c.p.join(", ") + ")") + '">' + esc(c.code) + "</button>"; }).join("") +
-            (i.u.length > 4 ? '<span class="eq-more-cu" title="' + esc(i.u.slice(4).map(k => D.courses[k].code).join(", ")) + '">+' + (i.u.length - 4) + " more</span>" : "") : '<span class="muted">–</span>') + "</span></div>").join("") +
+          '<span class="eq-td-u" role="cell">' + (i.u.length ? i.u.map(u => '<button type="button" class="eq-chip" data-u="' + esc(u) + '" title="Show all equipment for ' + esc(D.courseById[u].name) + '">' + esc(D.courseById[u].name) + "</button>").join("") : '<span class="muted">–</span>') + "</span></div>").join("") +
         "</div></details>";
     }).join("");
     results.querySelectorAll("details").forEach(d => d.addEventListener("toggle", () => { open[d.dataset.key] = d.open; }));
@@ -83,17 +71,7 @@
   load().then(d => {
     D = d;
     opts(fDept, d.departments.map(x => ({ v: x, t: x })));
-    // course units with equipment, grouped by programme
-    const groupsHtml = {};
-    d.courses.forEach(c => {
-      if (c.np || !c.e.length) return;
-      const g = c.p[0];
-      (groupsHtml[g] = groupsHtml[g] || []).push('<option value="' + esc(c.id) + '">' + esc(c.code + " " + c.t) + (c.p.length > 1 ? " (also " + esc(c.p.slice(1).join(", ")) + ")" : "") + "</option>");
-    });
-    const PNAME = { "Dip. Civil": "Diploma in Civil Engineering", "Dip. Water": "Diploma in Water Engineering", "Dip. Elec": "Diploma in Electrical Engineering",
-                    "Dip. Mech": "Diploma in Mechanical Engineering", "BSc Civil": "Bachelor of Civil Engineering", "BSc Elec": "BSc Electrical Engineering", "BSc Mech": "BSc Mechanical Engineering" };
-    const ORDER = Object.keys(PNAME);
-    fCourse.insertAdjacentHTML("beforeend", Object.keys(groupsHtml).sort((a, b) => ORDER.indexOf(a) - ORDER.indexOf(b)).map(g => '<optgroup label="' + esc(PNAME[g] || g) + '">' + groupsHtml[g].join("") + "</optgroup>").join(""));
+    opts(fCourse, d.departments.flatMap(dep => d.courses.filter(c => c.depts[0] === dep).map(c => ({ v: c.id, t: c.name + " (" + dep.replace(" Engineering", "") + ")" }))));
     opts(fCat, d.categories.map((c, k) => ({ v: String(k), t: c })));
     const p = new URLSearchParams(location.search);
     Object.keys(KEYS).forEach(k => { if (p.get(k) && k !== "wk") KEYS[k].value = p.get(k); });

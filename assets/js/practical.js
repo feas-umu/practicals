@@ -11,6 +11,18 @@
   fillSelect($("#academicYear"), academicYears(), "Choose the academic year");
   fillSelect($("#semester"), CFG.SEMESTERS, "Choose the semester");
   fillSelect($("#department"), CFG.DEPARTMENTS, "Choose your department");
+  /* the class: programme(s) and year of study */
+  const progBox = $("#programmes"), yearSel = $("#yearOfStudy");
+  progBox.innerHTML = CFG.PROGRAMMES.map(p => '<label class="check"><input type="checkbox" name="programmes" value="' + p.code + '"> <strong>' + p.code + "</strong>&nbsp;" + esc(p.name) + "</label>").join("");
+  function syncYears() {
+    const ticked = [...progBox.querySelectorAll("input:checked")].map(x => CFG.PROGRAMMES.find(p => p.code === x.value));
+    const max = ticked.length ? Math.min(...ticked.map(p => p.years)) : Math.max(...CFG.PROGRAMMES.map(p => p.years)), was = yearSel.value;
+    fillSelect(yearSel, Array.from({ length: max }, (_, i) => "Year " + (i + 1)), "Choose the year of study");
+    [...yearSel.options].forEach(o => { if (o.value) o.value = o.value.replace("Year ", ""); });
+    if (was && Number(was) <= max) yearSel.value = was;
+  }
+  progBox.addEventListener("change", syncYears);
+  syncYears();
   (function defaultYear() {
     const d = new Date(), y = d.getMonth() >= 7 ? d.getFullYear() : d.getFullYear() - 1, ay = y + "/" + (y + 1);
     if (academicYears().includes(ay)) $("#academicYear").value = ay;
@@ -51,7 +63,7 @@
 
   /* ---------- equipment suggestions ---------- */
   eq = window.EQUIP.panel($("#equipPanel"), {
-    context: () => ({ department: form.elements.department.value, courseCode: form.elements.courseCode.value, courseTitle: form.elements.courseTitle.value,
+    context: () => ({ department: form.elements.department.value, courseTitle: form.elements.courseTitle.value,
                       sessions: [...sessionsBox.querySelectorAll('[data-k="title"]')].map(x => x.value.trim()) }),
     sessions: () => [...sessionsBox.querySelectorAll('[data-k="title"]')].map(x => ({ title: x.value.trim() })),
     onAdd(k, text) {
@@ -65,32 +77,7 @@
       return "ok";
     }
   });
-  ["courseTitle", "courseCode", "department"].forEach(k => form.elements[k].addEventListener("input", () => eq.update()));
-
-  /* course codes from the faculty curricula: offered as you type; picking one fills in the title and credit units if empty */
-  const codeList = document.createElement("datalist"), codeHint = document.createElement("span");
-  codeList.id = "courseCodes"; form.appendChild(codeList);
-  codeHint.className = "hint code-hint"; form.elements.courseCode.insertAdjacentElement("afterend", codeHint);
-  form.elements.courseCode.setAttribute("list", "courseCodes");
-  let cur = null;
-  window.EQUIP.load().then(d => { cur = d; fillCodes(); matchCode(); }).catch(() => {});
-  function fillCodes() {
-    if (!cur) return;
-    const dep = form.elements.department.value;
-    codeList.innerHTML = cur.courses.filter(c => !dep || c.dept === dep).map(c => '<option value="' + esc(c.code) + '">' + esc(c.t + " · " + c.p.join(", ")) + "</option>").join("");
-  }
-  function matchCode() {
-    if (!cur) return;
-    const v = form.elements.courseCode.value, c = window.EQUIP.findCourse(cur, { department: form.elements.department.value, courseCode: v });
-    if (!c || window.EQUIP.codeKey(c.code) !== window.EQUIP.codeKey(v)) { codeHint.textContent = ""; return; }
-    codeHint.textContent = c.t + " · " + c.p.join(", ") + " · Year " + c.y + ", Semester " + c.s;
-    if (!form.elements.courseTitle.value.trim()) form.elements.courseTitle.value = c.t;
-    if (!form.elements.creditUnits.value.trim() && c.cu) form.elements.creditUnits.value = c.cu;
-    eq.update();
-  }
-  form.elements.department.addEventListener("change", () => { fillCodes(); matchCode(); });
-  form.elements.courseCode.addEventListener("change", matchCode);
-  form.elements.courseCode.addEventListener("input", () => { if (/\d{4}/.test(form.elements.courseCode.value)) matchCode(); else codeHint.textContent = ""; });
+  ["courseTitle", "department"].forEach(k => form.elements[k].addEventListener("input", () => eq.update()));
   form.elements.department.addEventListener("change", () => eq.update());
   sessionsBox.addEventListener("input", e => { if (e.target.dataset.k === "title") eq.update(); });
 
@@ -126,6 +113,9 @@
     ["name", "phone", "department", "academicYear", "semester", "courseTitle", "courseCode", "creditUnits", "students", "notes"].forEach(k => {
       if (form.elements[k] && p[k] != null) form.elements[k].value = p[k];
     });
+    progBox.querySelectorAll("input").forEach(x => x.checked = (p.programmes || []).includes(x.value));
+    syncYears();
+    if (p.yearOfStudy) yearSel.value = String(p.yearOfStudy);
     if (copy) form.elements.semester.value = "";
     sessionsBox.innerHTML = "";
     (p.sessions.length ? p.sessions : [{}]).forEach(s => addSession(copy ? Object.assign({}, s, { date: "" }) : s));
@@ -160,13 +150,16 @@
     form.elements.creditUnits.setCustomValidity(form.elements.creditUnits.value && !(cu > 0 && cu <= 30) ? "Enter the credit units as a number, e.g. 3." : "");
     const st = form.elements.students.value.trim();
     form.elements.students.setCustomValidity(st && !/^\d{1,4}$/.test(st) ? "Enter the number of students, or leave it blank." : "");
+    const progs = [...progBox.querySelectorAll("input:checked")].map(x => x.value);
+    progBox.querySelector("input").setCustomValidity(progs.length ? "" : "Tick the programme(s) taking this course unit.");
     if (!form.reportValidity()) return;
     if (wantReq()) { const p = parts.problem(); if (p) { showStatus(status, p[1], "error"); p[0].scrollIntoView({ block: "center" }); return; } }
 
     const v = k => clean(form.elements[k].value);
     const d = { action: "practical", ref: editing ? editing.ref : undefined, name: v("name"), email: v("email").toLowerCase(), phone: v("phone"),
       department: v("department"), academicYear: v("academicYear"), semester: v("semester"), courseTitle: v("courseTitle"),
-      courseCode: v("courseCode").toUpperCase(), creditUnits: v("creditUnits"), students: st, notes: v("notes"), sessions: readSessions() };
+      courseCode: v("courseCode").toUpperCase(), creditUnits: v("creditUnits"), students: st, notes: v("notes"), sessions: readSessions(),
+      programmes: progs, yearOfStudy: Number(yearSel.value) };
     if (wantReq()) d.requisition = parts.read();
     saveMe({ name: d.name, email: d.email, phone: d.phone, department: d.department });
 
@@ -190,7 +183,7 @@
         (r.isNew ? "It is now in the " + p.department + " register." : "The " + p.department + " register is updated.") +
         (rq ? " The requisition has gone to your Head of Department (" + rq.approver + ") for approval; we’ve emailed you a confirmation." : "") +
         (r.requisitionError ? " The requisition was NOT sent: " + r.requisitionError : ""),
-        [["Practical", p.ref], ["Course", p.courseCode + " – " + p.courseTitle], ["Term", p.academicYear + ", " + p.semester], ["Sessions", String(p.sessions.length)]]
+        [["Practical", p.ref], ["Course", p.courseCode + " – " + p.courseTitle], ["Class", (p.classes || []).join(", ")], ["Term", p.academicYear + ", " + p.semester], ["Sessions", String(p.sessions.length)]]
           .concat(rq ? [["Requisition", rq.ref + " (" + rq.record.sessionsCovered + ")"], ["Total requested", "UGX " + ugx(rq.record.grandTotal)]] : []),
         !!rq);
     } catch (err) {

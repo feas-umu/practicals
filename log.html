@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Log a completed practical · FEAS, Uganda Martyrs University</title>
+  <meta name="description" content="Lecturers log each completed practical, with location, attendance list and photos.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#13294b">
+  <link rel="icon" href="assets/img/favicon.png">
+  <link rel="preload" href="assets/fonts/Archivo-Variable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+  <header class="site">
+    <div class="brandbar">
+      <div class="inner bar">
+        <a class="brand" href="index.html">
+          <img src="assets/img/crest.png" alt="Uganda Martyrs University crest" width="52" height="53">
+          <span class="brand-text"><strong>Uganda Martyrs University</strong><span>Faculty of Engineering and Applied Sciences<span class="campus">, Fort Portal Campus</span></span></span>
+        </a>
+        <div class="bar-end">
+          <a class="reveal contact" href="#" data-k="mailto" data-v="Z3UuY2EudW11QHNhZWZuYWVk"><svg class="ico" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.8 2.2v.4L10 8.7l7.2-5.1v-.4L10 7.9z" fill="currentColor"/></svg><span>Email the Dean</span></a>
+          <span class="who">Staff · Practicals</span>
+        </div>
+      </div>
+    </div>
+    <div class="goldrule" aria-hidden="true"></div>
+    <div class="band">
+      <div class="inner">
+        <nav class="tabs" aria-label="Practicals">
+          <a href="index.html">Register a practical</a>
+          <a href="log.html" aria-current="page">Log a completed practical</a>
+          <a href="mine.html" >My practicals</a>
+          <a href="registers.html">Registers &amp; weekly report</a>
+          <a href="equipment.html">Equipment</a>
+          <a href="verify.html">Verify</a>
+        </nav>
+        <div class="hero">
+          <h1>Log a completed practical</h1>
+          <p>When a practical session has been completed, log it here. Your location is taken automatically, and the signed attendance list, photos of the work and photos of the students are required. The record is filed under the class and course unit, and your Head of Department confirms it.</p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="layout">
+    <div class="primary">
+      <div id="previewBanner" class="banner" hidden>
+        <strong>Set-up not finished.</strong> This site is not yet connected to the Faculty register. You can try the form, but nothing is recorded.
+      </div>
+
+      <form id="findForm" novalidate>
+        <label for="email">Your university email</label>
+        <div class="row">
+          <input id="email" name="email" type="email" required maxlength="120" autocomplete="email" placeholder="name@umu.ac.ug">
+          <button type="submit" id="findBtn">Show my practicals</button>
+        </div>
+        <p id="findStatus" class="status" role="status" hidden></p>
+      </form>
+
+      <section id="pick" hidden>
+        <fieldset>
+          <legend>1. Which practical?</legend>
+          <label>Course unit <span class="hint">Your registered practicals. Not listed? <a href="index.html">Register it first</a>.</span>
+            <select id="practical"></select>
+          </label>
+          <div id="classLine" class="class-line" hidden></div>
+          <div class="field">Session
+            <div id="sessions" class="session-pick" role="radiogroup" aria-label="Session"></div>
+          </div>
+          <button type="button" class="secondary" id="blankSheet" hidden>Print a blank attendance sheet for this session</button>
+        </fieldset>
+      </section>
+
+      <form id="logForm" novalidate hidden>
+        <fieldset>
+          <legend>2. When and where</legend>
+          <div class="g3 stack">
+            <label>Date held<input type="date" id="dateHeld" required></label>
+            <label>Start time<input type="time" id="start" required></label>
+            <label>End time<input type="time" id="end" required></label>
+          </div>
+          <div class="grid2">
+            <label>Held in
+              <select id="locationType" required></select>
+            </label>
+            <label>Venue
+              <input id="venue" required maxlength="120" placeholder="e.g. Materials Laboratory, Kinyamasika">
+            </label>
+          </div>
+          <div class="gps" id="gps">
+            <div class="gps-head"><span class="gps-dot" aria-hidden="true"></span><strong>Your location</strong> <span class="hint inline">taken automatically from this phone or computer</span></div>
+            <p id="gpsText" class="gps-text">Waiting for permission to use your location…</p>
+            <div class="actions">
+              <button type="button" class="secondary" id="gpsAgain">Take my location again</button>
+              <a id="gpsMap" class="button secondary-link" target="_blank" rel="noopener" hidden>Check it on a map</a>
+            </div>
+            <label id="noGpsBox" hidden>Location could not be taken. Say why <span class="hint">e.g. “Desktop computer without location”. This is shown to your HOD.</span>
+              <input id="noGps" maxlength="200">
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset id="classSet" hidden>
+          <legend>Class</legend>
+          <p class="hint lead-hint">This practical was registered before classes were recorded. Choose the class; it will be saved with the practical.</p>
+          <div class="checks" id="programmes"></div>
+          <label>Year of study<select id="yearOfStudy"></select></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>3. Work carried out</legend>
+          <label id="extraBox" hidden>Title of the extra session
+            <input id="extraTitle" maxlength="150" placeholder="e.g. Make-up session: sieve analysis">
+          </label>
+          <label>What the students did <span class="hint">A few sentences: tasks, tests, results</span>
+            <textarea id="activity" required maxlength="600" rows="3"></textarea>
+          </label>
+          <div class="grid2">
+            <label>Technician(s) <span class="hint inline">(names)</span><input id="technicians" maxlength="200"></label>
+            <label>Other staff <span class="hint inline">(optional)</span><input id="otherStaff" maxlength="200"></label>
+          </div>
+          <label>Remarks or problems <span class="hint inline">(optional)</span><textarea id="remarks" maxlength="500" rows="2"></textarea></label>
+        </fieldset>
+
+        <fieldset>
+          <legend>4. Attendance <span class="must">required</span></legend>
+          <div class="grid2">
+            <label>Students present<input id="present" inputmode="numeric" required maxlength="4" placeholder="e.g. 36"></label>
+            <div class="field">Registered for the course unit<div id="registered" class="readout">—</div></div>
+          </div>
+          <div class="field">Signed attendance list <span class="hint">Photograph every page, or attach a scanned PDF</span>
+            <div class="pick-row">
+              <label class="button file-btn">Take photos of the list<input type="file" id="attCam" accept="image/*" capture="environment" multiple></label>
+              <label class="button secondary-link file-btn">Choose photos or a PDF<input type="file" id="attPick" accept="image/*,application/pdf" multiple></label>
+            </div>
+            <ul id="attList" class="file-list"></ul>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>5. Photos of the work done <span class="must">at least <span class="minWork">2</span></span></legend>
+          <p class="hint lead-hint">The practical in progress and what was produced: set-ups, specimens, readings, finished work.</p>
+          <div class="pick-row">
+            <label class="button file-btn">Take a photo<input type="file" id="workCam" accept="image/*" capture="environment"></label>
+            <label class="button secondary-link file-btn">Choose photos<input type="file" id="workPick" accept="image/*" multiple></label>
+          </div>
+          <div id="workGrid" class="thumbs"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>6. Photos of the students taking part <span class="must">at least <span class="minStud">1</span></span></legend>
+          <p class="hint lead-hint">Students at work during the practical, so the class can be seen.</p>
+          <div class="pick-row">
+            <label class="button file-btn">Take a photo<input type="file" id="studCam" accept="image/*" capture="environment"></label>
+            <label class="button secondary-link file-btn">Choose photos<input type="file" id="studPick" accept="image/*" multiple></label>
+          </div>
+          <div id="studGrid" class="thumbs"></div>
+        </fieldset>
+
+        <label class="confirm"><input type="checkbox" id="declare" required> I confirm that this practical was completed as recorded, and that the attendance list and photos are genuine and from this session. I understand that a false record is a disciplinary matter.</label>
+        <button type="submit" id="submitBtn">Submit the completed practical</button>
+        <div id="progress" class="progress" hidden><div class="bar"><span></span></div><p></p></div>
+        <p id="status" class="status" role="status" hidden></p>
+      </form>
+
+      <section id="result" class="result" hidden aria-live="polite">
+        <h2 class="result-title">Completed practical logged</h2>
+        <p class="result-text"></p>
+        <dl class="facts" id="facts"></dl>
+        <div class="actions">
+          <a id="recordLink" class="button" href="#" hidden>Download the practical record (PDF)</a>
+          <a class="button secondary-link" href="log.html">Log another session</a>
+          <a class="button secondary-link" href="mine.html">My practicals</a>
+        </div>
+      </section>
+    </div>
+
+    <aside class="notes">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><strong>Before the practical:</strong> print the blank attendance sheet and have every student sign it.</li>
+        <li><strong>At the practical:</strong> take photos of the work and of the students, with this page or the phone’s camera.</li>
+        <li><strong>Before you leave the venue:</strong> log the completed practical here, so your location is recorded where it was held.</li>
+        <li>Your <strong>Head of Department</strong> gets the record with every photo and confirms it, or asks a question.</li>
+      </ol>
+      <h2>Good to know</h2>
+      <ul>
+        <li>Allow this site to use your <strong>location</strong> when the phone asks. Logging later from the office is allowed, but it is marked as such.</li>
+        <li>Use photos from the <strong>phone’s camera</strong>. Photos sent through WhatsApp lose their date and are marked.</li>
+        <li>Each practical needs its <strong>own</strong> photos and attendance list. A photo already used for another practical is refused.</li>
+        <li>Every file is fingerprinted and the record is sealed. It can’t be edited; before your HOD confirms it you can withdraw it in <a href="mine.html">My practicals</a> and log it again.</li>
+        <li>Each record is filed under its <strong>class</strong> and <strong>course unit</strong> and appears in the <a href="registers.html">registers and weekly report</a>.</li>
+      </ul>
+    </aside>
+  </main>
+
+  <footer class="foot">
+    <div class="inner">
+      <span>Faculty of Engineering and Applied Sciences, Uganda Martyrs University, P. O. Box 44, Fort Portal</span>
+      <span class="foot-contact"><a class="reveal" href="#" data-k="mailto" data-v="Z3UuY2EudW11QHNhZWZuYWVk"><svg class="ico" viewBox="0 0 20 16" aria-hidden="true"><path d="M2 1h16a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1zm.8 2.2v.4L10 8.7l7.2-5.1v-.4L10 7.9z" fill="currentColor"/></svg><span>Email the Dean’s office</span></a><a class="reveal" href="#" data-k="tel" data-v="MDc5OTAwOTc3NjUyKw=="><svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.6 1.5l2.6 3.6c.3.5.3 1.1-.1 1.5L6.6 8c1.2 2.4 3 4.2 5.4 5.4l1.4-1.5c.4-.4 1-.5 1.5-.1l3.6 2.6c.5.4.6 1 .3 1.5l-1.3 2.2c-.4.6-1.1.9-1.8.8C8.4 18 2 11.6 1.1 4.3 1 3.6 1.3 2.9 1.9 2.5L4.1 1.2c.5-.3 1.1-.2 1.5.3z" fill="currentColor"/></svg><span>Call the Dean’s office</span></a></span>
+    </div>
+  </footer>
+
+    <script src="assets/js/config.js"></script>
+  <script src="assets/js/common.js"></script>
+  <script src="assets/vendor/pdf-lib.min.js"></script>
+  <script src="assets/vendor/fontkit.umd.min.js"></script>
+  <script src="assets/vendor/qrcode.js"></script>
+  <script src="assets/js/evidence.js"></script>
+  <script src="assets/js/log-pdf.js"></script>
+  <script src="assets/js/log.js"></script>
+</body>
+</html>

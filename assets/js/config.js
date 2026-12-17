@@ -5,7 +5,7 @@ window.REQ_CONFIG = {
   /* Paste the Web App URL from Google Apps Script here (Deploy → Manage
      deployments → Web app → Copy). Until you do, the site runs in PREVIEW
      mode: nothing is recorded and the PDF is marked PREVIEW. */
-  API_URL: "https://script.google.com/macros/s/AKfycbweD2EAcmHLcDiEc3zoqrI4HvD7cf5U1FwDSt0_c8-bqsDGwVcGCEzAWA2LXxPBaCf2/exec",
+  API_URL: "PASTE_YOUR_APPS_SCRIPT_WEB_APP_URL_HERE",
 
   /* Departments. Must match DEPARTMENTS in Code.gs (which also sets who approves). */
   DEPARTMENTS: ["Civil Engineering", "Water Engineering", "Mechanical Engineering", "Electrical Engineering"],
@@ -16,6 +16,21 @@ window.REQ_CONFIG = {
   ACADEMIC_YEARS_SHOWN: 6,
 
   SEMESTERS: ["Semester I", "Semester II"],
+
+  /* Programmes (classes). A practical is registered for a year of study of one or more programmes,
+     e.g. BCE Year 3. Must match PROGRAMMES in Code.gs. */
+  PROGRAMMES: [
+    { code: "BCE", name: "BSc Civil Engineering", years: 4 },
+    { code: "BEE", name: "BSc Electrical Engineering", years: 4 },
+    { code: "BME", name: "BSc Mechanical & Manufacturing Engineering", years: 4 },
+    { code: "DCE", name: "Diploma in Civil Engineering", years: 2 },
+    { code: "DWE", name: "Diploma in Water Engineering", years: 2 },
+    { code: "DEE", name: "Diploma in Electrical Engineering", years: 2 },
+    { code: "DME", name: "Diploma in Mechanical Engineering", years: 2 }
+  ],
+
+  /* Logging a practical as completed. Must match the same settings in Code.gs. */
+  EVIDENCE: { MIN_WORK_PHOTOS: 2, MIN_STUDENT_PHOTOS: 1, MAX_PHOTOS_EACH: 8, MAX_ATTENDANCE_PAGES: 12, MAX_LOG_AGE_DAYS: 60 },
   LOCATIONS: ["Workshop", "Laboratory", "Field"],
 
   /* Lecturers must use an address at one of these domains. Must match ALLOWED_EMAIL_DOMAINS in Code.gs. */

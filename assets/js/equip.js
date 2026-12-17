@@ -5,59 +5,34 @@
   const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let cache = null;
 
-  /* The site's own copy (data/equipment.json) holds the course units from the curricula, the practical areas and a
-     copy of the inventory. When the register has an "All Equipment" tab, its items replace the copy's, so edits in
-     the Google Sheet show here; each course unit's equipment then follows the sheet's "Course unit codes" column. */
-  const codeKey = s => String(s || "").toUpperCase().replace(/\s+/g, "");
+  /* The site's own copy (data/equipment.json) gives the course units and a fallback list. When the register
+     has an "All Equipment" tab, its items replace the copy's, so edits in the Google Sheet show here. */
   function load() {
     if (cache) return cache;
     const CFG = window.REQ_CONFIG || {}, live = !!CFG.API_URL && !/^PASTE/.test(CFG.API_URL);
     const sheet = live ? fetch(CFG.API_URL + "?action=equipment").then(r => r.json()).catch(() => null) : Promise.resolve(null);
     cache = Promise.all([fetch("data/equipment.json", { cache: "no-cache" }).then(r => { if (!r.ok) throw new Error("equipment list " + r.status); return r.json(); }), sheet])
       .then(([d, fromSheet]) => {
-        d.areaById = {}; d.areas.forEach(a => { a.rx = new RegExp(a.titles, "i"); d.areaById[a.id] = a; });
-        d.courseById = {}; d.courses.forEach(c => { d.courseById[c.id] = c; c.e = c.e || []; c.a = c.a || []; c.dept = d.departments[c.d]; });
-        d.items.forEach(i => { i.dept = d.departments[i.d]; i.cat = d.categories[i.k]; i.a = i.a || []; i.x = i.x || []; });
+        d.courseById = {}; d.courses.forEach(c => { c.rx = new RegExp(c.titles, "i"); d.courseById[c.id] = c; });
+        d.items.forEach(i => { i.dept = d.departments[i.d]; i.cat = d.categories[i.k]; i.u = i.u || []; i.x = i.x || []; });
         if (fromSheet && fromSheet.ok && fromSheet.items && fromSheet.items.length) {
-          const old = {}; d.items.forEach((i, k) => { if (i.id) old[i.id] = { item: i, k: k }; });
-          const rankOf = {}; d.courses.forEach(c => { rankOf[c.id] = {}; c.e.forEach((k, r) => { rankOf[c.id][d.items[k].id] = r; }); });
+          const old = {}; d.items.forEach(i => { if (i.id) old[i.id] = i; });
           const idx = (list, v) => { let k = list.indexOf(v); if (k < 0) { list.push(v); k = list.length - 1; } return k; };
-          const byCode = {}; d.courses.forEach(c => { byCode[codeKey(c.id)] = c; });
           d.items = fromSheet.items.map(i => {
-            const o = old[i.id] && old[i.id].item;
-            return { id: i.id, c: i.c, d: idx(d.departments, i.dept), dept: i.dept, w: i.w, n: i.n, k: idx(d.categories, i.cat), cat: i.cat, q: i.q, s: i.s,
-                     a: o ? o.a : [], x: o ? o.x : [], codes: i.u, m: i.m || undefined, r: i.r || undefined };
+            const o = old[i.id], u = i.u.filter(x => d.courseById[x]);
+            return { id: i.id, c: i.c, d: idx(d.departments, i.dept), dept: i.dept, w: i.w, n: i.n, k: idx(d.categories, i.cat), cat: i.cat, q: i.q, s: i.s, u: u,
+                     x: o && o.u.join() === u.join() ? o.x : [], m: i.m || undefined, r: i.r || undefined };
           });
-          d.courses.forEach(c => { c.e = []; });
-          d.items.forEach((i, k) => i.codes.forEach((code, pos) => { const c = byCode[codeKey(code)]; if (c) c.e.push({ k: k, r: rankOf[c.id][i.id], pos: pos }); }));
-          d.courses.forEach(c => { c.e = c.e.sort((p, q) => (p.r == null ? 1e6 + p.pos : p.r) - (q.r == null ? 1e6 + q.pos : q.r)).map(x => x.k); });
           const seen = {}; d.workshops = [];
           d.items.forEach(i => { const k = i.c + "|" + i.dept + "|" + i.w; if (!seen[k]) d.workshops.push(seen[k] = { campus: i.c, department: i.dept, name: i.w, count: 0 }); seen[k].count++; });
           d.generated = String(fromSheet.updated || "").slice(0, 10) || d.generated;
           d.source = "sheet";
         }
-        d.items.forEach(i => { i.words = stems(i.n); i.u = []; });
-        d.courses.forEach((c, ci) => c.e.forEach(k => d.items[k].u.push(ci)));      // each item's course units, best match first
+        d.items.forEach(i => { i.words = stems(i.n); });
         return d;
       });
     return cache;
   }
-
-  /* the course unit a lecturer means: by code (within their department if two share it), else by title */
-  function findCourse(d, ctx) {
-    const code = codeKey(ctx.courseCode), title = String(ctx.courseTitle || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-    const same = c => !ctx.department || c.dept === ctx.department;
-    if (code.length >= 6) {
-      const hits = d.courses.filter(c => codeKey(c.code) === code);
-      if (hits.length) return hits.find(same) || hits[0];
-    }
-    if (title.length >= 5) {
-      const t = c => c.t.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-      return d.courses.find(c => same(c) && t(c) === title) || d.courses.find(c => same(c) && t(c).replace(/ (i|ii|iii|iv)$/, "") === title.replace(/ (i|ii|iii|iv)$/, "")) || null;
-    }
-    return null;
-  }
-  const courseName = c => c.code + " " + c.t;
 
   /* ---------- matching ---------- */
   const STOP = new Set("test tests testing practical practicals session sessions introduction intro basic basics using with from into field workshop workshops laboratory lab labs study studies determination determine measurement measuring experiment experiments apparatus equipment machine machines principle principles demonstration part unit units course engineering engineer general simple other their about under over week".split(" "));
@@ -65,28 +40,24 @@
   function stems(text) {
     return Array.from(new Set(String(text || "").toLowerCase().replace(/[^a-z0-9 ]+/g, " ").split(/\s+/).filter(w => w.length >= 4 && !STOP.has(w)).map(stem).filter(w => w.length >= 3)));
   }
-  /* ctx: { department, courseCode, courseTitle, sessions: [titles] } → { course, areas: [{id, name}], items: [{item, score}] }
-     A course unit from the curricula gives its own equipment list; otherwise practical areas are guessed from the titles. */
+  /* ctx: { department, courseTitle, sessions: [titles] } → { courses: [{id, name, score}], items: [{item, score}] } */
   function suggest(d, ctx) {
     const title = String(ctx.courseTitle || ""), sessions = (ctx.sessions || []).filter(Boolean);
-    const course = findCourse(d, ctx), words = stems(sessions.join(" ") + " " + title), items = [];
     const scores = {};
-    d.areas.forEach(a => {
+    d.courses.forEach(c => {
       let s = 0;
-      if (!course && title && a.rx.test(title)) s += 3;
-      sessions.forEach(t => { if (a.rx.test(t)) s += 2; });
-      if (s && ctx.department && a.depts.indexOf(ctx.department) >= 0) s += 0.5;
-      if (s) scores[a.id] = s;
+      if (title && c.rx.test(title)) s += 3;
+      sessions.forEach(t => { if (c.rx.test(t)) s += 2; });
+      if (s && ctx.department && c.depts.indexOf(ctx.department) >= 0) s += 0.5;
+      if (s) scores[c.id] = s;
     });
-    const rank = {};
-    if (course) course.e.forEach((k, r) => { rank[k] = r; });
-    const n = course ? Math.max(course.e.length, 1) : 1;
-    d.items.forEach((i, k) => {
+    const words = stems(sessions.join(" ") + " " + title);
+    const items = [];
+    d.items.forEach(i => {
       let s = 0;
-      if (course && rank[k] != null) s += 4 + 6 * (1 - rank[k] / n);            // the course unit's own list, best match first
-      i.a.forEach(a => { s += (scores[a] || 0) * (i.x.indexOf(a) >= 0 ? 0.35 : 1); });   // x: areas given only because of the item's workshop
+      i.u.forEach(u => { s += (scores[u] || 0) * (i.x && i.x.indexOf(u) >= 0 ? 0.35 : 1); });   // x: course units given only because of the item's workshop
       const hits = words.filter(w => i.words.indexOf(w) >= 0).length;
-      // the item's own name matches words in the practical; one word alone counts only for related or same-department items
+      // the item's own name matches words in the practical; one word alone counts only for course-related or same-department items
       if (hits && (s || hits > 1 || i.dept === ctx.department)) s += hits * 4;
       if (!s) return;
       if (ctx.department && i.dept === ctx.department) s += 0.5;
@@ -94,13 +65,13 @@
       if (s >= 1) items.push({ item: i, score: s });
     });
     items.sort((a, b) => b.score - a.score || a.item.n.localeCompare(b.item.n));
-    const areas = Object.keys(scores).map(id => ({ id, name: d.areaById[id].name, score: scores[id] })).sort((a, b) => b.score - a.score);
-    return { course, areas, items };
+    const courses = Object.keys(scores).map(id => ({ id, name: d.courseById[id].name, score: scores[id] })).sort((a, b) => b.score - a.score);
+    return { courses, items };
   }
   function search(d, q, campus) {
     const words = String(q || "").toLowerCase().split(/\s+/).filter(Boolean);
     if (!words.length) return [];
-    return d.items.filter(i => (!campus || i.c === campus) && words.every(w => (i.n + " " + i.w + " " + i.cat + " " + (i.m || "")).toLowerCase().indexOf(w) >= 0));
+    return d.items.filter(i => (!campus || i.c === campus) && words.every(w => (i.n + " " + i.w + " " + i.cat + " " + (i.m || "") + " " + i.u.map(u => d.courseById[u].name).join(" ")).toLowerCase().indexOf(w) >= 0));
   }
 
   /* ---------- labels ---------- */
@@ -115,7 +86,7 @@
     const canAdd = typeof opts.onAdd === "function";
     box.classList.add("eq-panel");
     box.innerHTML = '<div class="eq-head"><h3>' + esc(opts.heading || "Equipment you can use") + "</h3>" +
-      '<p class="hint">' + esc(opts.intro || "Suggested for the course unit and its sessions, from the faculty curricula. UMU and UTC Kichwamba (MOU) equipment are shown separately.") + ' <a href="equipment.html" target="_blank" rel="noopener">See all equipment</a></p></div>' +
+      '<p class="hint">' + esc(opts.intro || "Suggested from the course title and session titles. UMU and UTC Kichwamba (MOU) equipment are shown separately.") + ' <a href="equipment.html" target="_blank" rel="noopener">See all equipment</a></p></div>' +
       '<div class="eq-courses" hidden></div>' +
       '<div class="eq-tools"><div class="eq-seg" role="group" aria-label="Campus">' +
         '<button type="button" data-c="" aria-pressed="true">Both</button><button type="button" data-c="UMU" aria-pressed="false">UMU</button><button type="button" data-c="UTC" aria-pressed="false">Kichwamba</button></div>' +
@@ -149,16 +120,11 @@
       } else {
         const s = suggest(data, ctx);
         rows = s.items.filter(r => !campus || r.item.c === campus);
-        chips.hidden = !s.course && !s.areas.length;
-        chips.innerHTML = s.course
-          ? '<span class="hint inline">Course unit:</span> <span class="eq-chip strong" title="' + esc(s.course.p.join(", ")) + '">' + esc(courseName(s.course)) + "</span>" +
-            ' <span class="hint inline">(' + esc(s.course.p.join(", ")) + ")</span>"
-          : '<span class="hint inline">Matched areas:</span> ' + s.areas.slice(0, 4).map(a => '<span class="eq-chip">' + esc(a.name) + "</span>").join(" ");
-        if (!rows.length) note = s.course && s.course.np ? esc(courseName(s.course)) + " has no practical work in the curriculum, so no equipment is linked. Use the search box if you need something."
-          : s.course && !s.course.e.length ? "No equipment is linked to " + esc(courseName(s.course)) + " yet. Use the search box, or add detail to the session titles."
-          : (ctx.courseCode || ctx.courseTitle || (ctx.sessions || []).some(Boolean))
+        chips.hidden = !s.courses.length;
+        chips.innerHTML = '<span class="hint inline">Matched course units:</span> ' + s.courses.slice(0, 5).map(c => '<span class="eq-chip" title="' + esc(c.id) + '">' + esc(c.name) + "</span>").join(" ");
+        if (!rows.length) note = (ctx.courseTitle || (ctx.sessions || []).some(Boolean))
           ? "No equipment matched yet. Try the search box, or add more detail to the session titles."
-          : "Enter the course code or title above to see equipment suggestions.";
+          : "Enter the course title and session titles above to see equipment suggestions.";
       }
       shown = rows.slice(0, limit);
       const groups = [];
@@ -168,10 +134,8 @@
         if (!g) groups.push(g = { key, c: r.item.c, w: r.item.w, own: r.item.dept === ctx.department, best: r.score || 0, rows: [] });
         g.rows.push(r);
       });
-      // the campus with the best match first (UMU on a tie), then the lecturer's own department's workshops, then the best matches
-      const top = { UMU: 0, UTC: 0 }; groups.forEach(g => { top[g.c] = Math.max(top[g.c], g.best); });
-      const first = top.UTC > top.UMU + 0.5 ? "UTC" : "UMU";
-      groups.sort((a, b) => (a.c === b.c ? 0 : a.c === first ? -1 : 1) || (b.own - a.own) || (b.best - a.best));
+      // UMU first, then the lecturer's own department's workshops, then the best matches
+      groups.sort((a, b) => (a.c === b.c ? 0 : a.c === "UMU" ? -1 : 1) || (b.own - a.own) || (b.best - a.best));
       let last = "";
       list.innerHTML = (note ? '<p class="eq-empty">' + note + "</p>" : "") + groups.map(g => {
         const head = g.c !== last ? '<h4 class="eq-campus ' + g.c.toLowerCase() + '">' + esc(campusName(g.c)) + (g.c === "UTC" ? ' <span class="hint inline">· MOU partner, book with the college</span>' : "") + "</h4>" : "";
@@ -198,5 +162,5 @@
     let u; return { update() { clearTimeout(u); u = setTimeout(draw, 250); } };
   }
 
-  window.EQUIP = { load, suggest, search, findCourse, courseName, codeKey, panel, label, shortWorkshop, campusName, condBadge, esc };
+  window.EQUIP = { load, suggest, search, panel, label, shortWorkshop, campusName, condBadge, esc };
 })();

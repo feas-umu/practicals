@@ -32,13 +32,15 @@
       <div class="inner">
         <nav class="tabs" aria-label="Practicals">
           <a href="index.html" aria-current="page">Register a practical</a>
+          <a href="log.html">Log a completed practical</a>
           <a href="mine.html">My practicals</a>
+          <a href="registers.html">Registers &amp; weekly report</a>
           <a href="equipment.html">Equipment</a>
-          <a href="verify.html">Verify a requisition</a>
+          <a href="verify.html">Verify</a>
         </nav>
         <div class="hero">
           <h1>Register a practical</h1>
-          <p>Record each course unit’s practical sessions in the department register. Need materials, equipment or services? Add a requisition for your Head of Department to approve.</p>
+          <p>Step 1 each semester: record each course unit’s planned practical sessions for its class. Need materials, equipment or services? Add a requisition for your Head of Department to approve. After each session, use <a href="log.html">Log a completed practical</a>.</p>
         </div>
       </div>
     </div>
@@ -79,6 +81,12 @@
           </div>
           <label>Department
             <select name="department" id="department" required></select>
+          </label>
+          <div class="field">Class: programme(s) taking this course unit <span class="hint inline">(tick every programme that takes it)</span>
+            <div class="checks" id="programmes"></div>
+          </div>
+          <label>Year of study
+            <select name="yearOfStudy" id="yearOfStudy" required></select>
           </label>
           <label>Course title
             <input name="courseTitle" id="courseTitle" required maxlength="150" placeholder="e.g. Soil Mechanics I">
@@ -200,6 +208,7 @@
         <li><strong>Need materials, equipment or services?</strong> Make a requisition for the sessions that need them, now or later from <a href="mine.html">My practicals</a>.</li>
         <li>Your <strong>Head of Department</strong> approves the requisition by email, or sends it back with a comment.</li>
         <li><strong>Print</strong> the approved requisition, fill in the <strong>requisition book</strong>, have it <strong>signed by the HOD</strong>, and take it to the <strong>Finance office</strong>.</li>
+        <li>After each session, <a href="log.html"><strong>log the completed practical</strong></a> with the attendance list and photos.</li>
       </ol>
       <h2>Good to know</h2>
       <ul>
